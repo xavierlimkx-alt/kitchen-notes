@@ -126,8 +126,19 @@ ol.steps .media{grid-template-columns:1fr}
 <div id="app"></div>
 <div id="overlay" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
-<script>
-"use strict";
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeFirestore,collection,doc,setDoc,getDoc,deleteDoc,onSnapshot,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// These values only point the page at your database. They are not passwords.
+var firebaseConfig={
+  apiKey:"AIzaSyDPuk-jhPlN8MNoY4u7ODX8FBhBNTzppa0",
+  authDomain:"kitchen-notes-967d1.firebaseapp.com",
+  projectId:"kitchen-notes-967d1",
+  storageBucket:"kitchen-notes-967d1.firebasestorage.app",
+  messagingSenderId:"494905293559",
+  appId:"1:494905293559:web:2209a6c23c6cdd43c871f2"
+};
+var db=initializeFirestore(initializeApp(firebaseConfig),{experimentalAutoDetectLongPolling:true});
 var TECHS=[
  {id:"chao",zh:"炒",en:"Stir-fry",desc:"Fast cooking over high heat, keeping everything moving in the wok."},
  {id:"baoxiang",zh:"爆香",en:"Bloom aromatics",desc:"Fry ginger, garlic or scallion in hot oil until fragrant, usually first."},
@@ -146,8 +157,8 @@ var TECHS=[
 ];
 var STATUS={want:"Want to learn",learning:"Practicing",got:"Got it"};
 var S={recipes:[],tnotes:{},custom:[],swaps:[]};
-var ui={tab:"recipes",q:"",filter:"all",sq:"",view:null,edit:null,flash:null,unlock:false};
-var ready=false,saveTimer=null,toastTimer=null,syncText="",loadError="";
+var ui={tab:"recipes",q:"",filter:"all",sq:"",view:null,edit:null,flash:null};
+var ready=false,toastTimer=null,syncText="",loadError="";
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function srcLink(s){s=(s||"").trim();if(!s)return "";if(/^https?:\/\//i.test(s))return '<div class="meta">Source: <a href="'+esc(s)+'" target="_blank" rel="noopener noreferrer" style="color:var(--jade);font-weight:600;word-break:break-all">'+esc(s)+'</a></div>';return '<div class="meta">Source: '+esc(s)+'</div>'}
@@ -157,147 +168,143 @@ function tech(id){return allTechs().filter(function(t){return t.id===id})[0]}
 function recipe(id){return S.recipes.filter(function(r){return r.id===id})[0]}
 function $(s,el){return (el||document).querySelector(s)}
 
-/* ---------- GitHub storage ---------- */
-// On GitHub Pages leave these blank: the owner and repository name are read from the web address.
-var CONFIG={owner:"",repo:""};
-var TOKEN_KEY="kn_token";
-var token="",editOK=false,base=null,saving=false,again=false;
-
-function repoInfo(){
-  var o=CONFIG.owner,r=CONFIG.repo;
-  if(!o||!r){
-    var h=location.hostname;
-    if(/\.github\.io$/i.test(h)){
-      o=h.split(".")[0];
-      var seg=location.pathname.split("/").filter(Boolean)[0];
-      r=(seg&&!/^index\.html?$/i.test(seg))?seg:h;
-    }
-  }
-  return {owner:o||"",repo:r||""};
-}
-function canEdit(){return !!token&&editOK}
+/* ---------- Firebase storage ---------- */
+// Everything coming from the database is treated as untrusted, because anyone can write to it.
+var got={recipes:false,custom:false,swaps:false,meta:false},seeded=false,photoCache={};
 function clone(x){return JSON.parse(JSON.stringify(x))}
-function b64enc(str){var b=new TextEncoder().encode(str),s="";for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
-function b64dec(b64){var s=atob(b64.replace(/\s/g,"")),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new TextDecoder().decode(b)}
-function fileToB64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=function(){rej(new Error("Couldn’t read the file"))};r.readAsDataURL(blob)})}
-function normalize(d){
-  d=d||{};
-  var n={recipes:d.recipes||[],tnotes:d.tnotes||{},custom:d.custom||[],swaps:d.swaps||[]};
-  n.recipes.forEach(migrate);
-  return n;
-}
+function str(x){return typeof x==="string"?x:""}
+function idOK(x){return typeof x==="string"&&/^[A-Za-z0-9_-]{1,40}$/.test(x)}
 function setSync(t){syncText=t;var el=$("#sync");if(el)el.textContent=t}
+function cleanRecipe(r,id){
+  if(!r||typeof r!=="object")return null;
+  var arr=function(x){return Array.isArray(x)?x:[]};
+  return {
+    id:id,name:str(r.name).slice(0,200),source:str(r.source).slice(0,200),link:str(r.link||r.url).slice(0,500),servings:str(r.servings).slice(0,50),
+    status:Object.prototype.hasOwnProperty.call(STATUS,r.status)?r.status:"want",
+    techs:arr(r.techs).filter(function(x){return typeof x==="string"}).slice(0,60),
+    ings:arr(r.ings).slice(0,200).map(function(i){i=i||{};return {n:str(i.n),a:str(i.a),s:str(i.s)}}),
+    stepList:arr(r.stepList).slice(0,100).map(function(s){s=s||{};return {t:str(s.t),m:arr(s.m).filter(function(x){return x&&idOK(x.id)}).slice(0,12).map(function(x){return {id:x.id,k:"i"}})}}),
+    tips:str(r.tips),next:str(r.next),cooked:Math.max(0,Math.floor(Number(r.cooked)||0)),last:str(r.last).slice(0,40)
+  };
+}
+function cleanCustom(c,id){if(!c||typeof c!=="object")return null;return {id:id,en:str(c.en).slice(0,100)||"Technique",zh:str(c.zh).slice(0,20),desc:str(c.desc).slice(0,300),custom:true}}
+function cleanSwap(w,id){if(!w||typeof w!=="object")return null;return {id:id,a:str(w.a).slice(0,100),b:str(w.b).slice(0,300)}}
 
-async function gh(method,path,body){
-  var ri=repoInfo();
-  var headers={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
-  if(token)headers["Authorization"]="Bearer "+token;
-  if(body)headers["Content-Type"]="application/json";
-  var res=await fetch("https://api.github.com/repos/"+ri.owner+"/"+ri.repo+path,{method:method,headers:headers,body:body?JSON.stringify(body):undefined});
-  var data=null;try{data=await res.json()}catch(e){}
-  if(!res.ok){var err=new Error((data&&data.message)||("GitHub said "+res.status));err.status=res.status;throw err}
-  return data;
-}
-async function verifyToken(t){
-  var ri=repoInfo();
-  var res=await fetch("https://api.github.com/repos/"+ri.owner+"/"+ri.repo,{headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+t}});
-  if(res.status===401){var e1=new Error("GitHub didn’t accept that token. It may have expired or been copied wrong.");e1.code=401;throw e1}
-  if(res.status===404)throw new Error("That token can’t see this repository. Check it was created for the right repository.");
-  if(!res.ok)throw new Error("GitHub said "+res.status);
-  var d=await res.json();
-  if(d.permissions&&!d.permissions.push)throw new Error("That token can read but not write. You may not have been added as a collaborator yet.");
-  return true;
-}
-async function loadRemote(){
-  if(canEdit()){
-    try{
-      var f=await gh("GET","/contents/recipes.json");
-      return {data:JSON.parse(b64dec(f.content)),sha:f.sha};
-    }catch(e){if(e.status===404)return {data:{},sha:null};throw e}
-  }
-  var res=await fetch("recipes.json?t="+Date.now(),{cache:"no-store"});
-  if(!res.ok)throw new Error("Couldn’t load recipes.json ("+res.status+")");
-  return {data:await res.json(),sha:null};
-}
-async function refresh(){
-  var cur=await loadRemote();
-  S=normalize(cur.data);base=clone(S);
-}
+function wr(p){setSync("Saving…");return p.then(function(){setSync("Saved")}).catch(function(e){setSync("Not saved");toast("Not saved: "+(e&&e.message||e))})}
+function putRecipe(r){var c=clone(r);delete c.isNew;return wr(setDoc(doc(db,"recipes",c.id),{json:JSON.stringify(c),t:serverTimestamp()}))}
+function delRecipe(id){return wr(deleteDoc(doc(db,"recipes",id)))}
+function putCustom(c){return wr(setDoc(doc(db,"custom",c.id),{json:JSON.stringify(c)}))}
+function delCustom(id){return wr(deleteDoc(doc(db,"custom",id)))}
+function putSwap(w){return wr(setDoc(doc(db,"swaps",w.id),{json:JSON.stringify(w)}))}
+function delSwap(id){return wr(deleteDoc(doc(db,"swaps",id)))}
+function setTnote(k,v){var o={};o[k]=v;return wr(setDoc(doc(db,"meta","tnotes"),o,{merge:true}))}
+function delTnote(k){var o={};o[k]=deleteField();return wr(setDoc(doc(db,"meta","tnotes"),o,{merge:true}))}
 
-/* changes are sent as small operations and replayed on the newest copy, so two editors rarely clash */
-function listOps(key,a,b,ops){
-  var am={},bm={};
-  a.forEach(function(x){am[x.id]=x});b.forEach(function(x){bm[x.id]=x});
-  b.forEach(function(x){if(!am[x.id]||JSON.stringify(am[x.id])!==JSON.stringify(x))ops.push({k:key,put:x})});
-  a.forEach(function(x){if(!bm[x.id])ops.push({k:key,del:x.id})});
-}
-function diffAll(a,b){
-  var ops=[];
-  listOps("recipes",a.recipes,b.recipes,ops);listOps("custom",a.custom,b.custom,ops);listOps("swaps",a.swaps,b.swaps,ops);
-  Object.keys(b.tnotes).forEach(function(k){if(a.tnotes[k]!==b.tnotes[k])ops.push({k:"tnotes",name:k,v:b.tnotes[k]})});
-  Object.keys(a.tnotes).forEach(function(k){if(!(k in b.tnotes))ops.push({k:"tnotes",name:k})});
-  return ops;
-}
-function applyOps(d,ops){
-  ops.forEach(function(o){
-    if(o.k==="tnotes"){if("v" in o)d.tnotes[o.name]=o.v;else delete d.tnotes[o.name];return}
-    var list=d[o.k];
-    if(o.put){var i=list.findIndex(function(x){return x.id===o.put.id});if(i>-1)list[i]=clone(o.put);else list.unshift(clone(o.put))}
-    else{var j=list.findIndex(function(x){return x.id===o.del});if(j>-1)list.splice(j,1)}
-  });
-  return d;
-}
-async function pushChanges(snap){
-  var ops=diffAll(base,snap);
-  if(!ops.length)return null;
-  for(var attempt=0;attempt<3;attempt++){
-    var cur=await loadRemote();
-    var merged=applyOps(normalize(cur.data),ops);
-    var body={message:"Update recipes",content:b64enc(JSON.stringify(merged,null,1)+"\n")};
-    if(cur.sha)body.sha=cur.sha;
-    try{await gh("PUT","/contents/recipes.json",body);return merged}
-    catch(e){if(e.status!==409&&e.status!==422)throw e}
-  }
-  throw new Error("Someone else saved at the same time. Try again.");
-}
-function save(){
-  if(!canEdit())return;
-  clearTimeout(saveTimer);setSync("Saving…");saveTimer=setTimeout(doSave,700);
-}
-async function doSave(){
-  if(saving){again=true;return}
-  saving=true;
+async function getPhoto(id){
+  if(!idOK(id))return "";
+  if(photoCache[id])return photoCache[id];
   try{
-    var snap=clone(S);
-    var merged=await pushChanges(snap);
-    if(merged){
-      var delta=diffAll(snap,merged);
-      base=clone(merged);
-      if(delta.length){applyOps(S,delta);renderMain();renderOverlay(true)}
-    }
-    setSync("Saved to GitHub");
-  }catch(e){setSync("Not saved: "+e.message);toast("Not saved: "+e.message)}
-  saving=false;
-  if(again){again=false;doSave()}
+    var s=await getDoc(doc(db,"photos",id));
+    var d=s.exists()?s.data().d:"";
+    if(typeof d==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d)){photoCache[id]=d;return d}
+  }catch(e){}
+  return "";
 }
-async function init(){
-  render();
-  try{token=localStorage.getItem(TOKEN_KEY)||""}catch(e){}
-  if(token&&repoInfo().owner){
-    try{await verifyToken(token);editOK=true}
-    catch(e){editOK=false;if(e.code===401){token="";try{localStorage.removeItem(TOKEN_KEY)}catch(x){}}}
+function hydratePhotos(){
+  [].forEach.call(document.querySelectorAll("img[data-pid]"),function(img){
+    if(img.getAttribute("src"))return;
+    getPhoto(img.getAttribute("data-pid")).then(function(u){if(u)img.src=u});
+  });
+}
+
+function onData(){
+  if(!ready){
+    if(got.recipes&&got.custom&&got.swaps&&got.meta){ready=true;loadError="";syncText="Live and shared";seedIfNeeded();render()}
+    return;
   }
-  try{await refresh()}catch(e){loadError=e.message;base=clone(S)}
-  ready=true;
-  syncText=canEdit()?"Editing is on":"View only";
+  if(loadError){loadError="";syncText="Live and shared";render();return}
+  softRender();
+}
+function softRender(){
+  if(ui.tab==="recipes")renderResults();
+  else if(ui.tab==="swaps")renderSwaps();
+  else if(ui.tab==="techs"){var ae=document.activeElement;if(!(ae&&ae.getAttribute&&ae.getAttribute("data-tn")))renderTechs()}
+  if(ui.view&&!ui.edit)renderOverlay(true);
+}
+function onErr(e){
+  loadError="Couldn’t reach the database ("+((e&&e.code)||"error")+"). If you just set it up, check that the Firestore rules were published.";
+  ready=true;render();
+}
+function listen(){
+  onSnapshot(collection(db,"recipes"),function(snap){
+    var rows=[];
+    snap.docs.forEach(function(d){
+      if(!idOK(d.id))return;
+      try{
+        var o=cleanRecipe(JSON.parse(d.data().json),d.id),t=d.data().t;
+        if(o)rows.push({o:o,t:(t&&t.toMillis)?t.toMillis():Date.now()+1e9});
+      }catch(e){}
+    });
+    rows.sort(function(a,b){return b.t-a.t});
+    S.recipes=rows.map(function(r){return r.o});got.recipes=true;onData();
+  },onErr);
+  function simple(name,clean,key){
+    onSnapshot(collection(db,name),function(snap){
+      var out=[];
+      snap.docs.forEach(function(d){if(!idOK(d.id))return;try{var o=clean(JSON.parse(d.data().json),d.id);if(o)out.push(o)}catch(e){}});
+      S[key]=out;got[key]=true;onData();
+    },onErr);
+  }
+  simple("custom",cleanCustom,"custom");
+  simple("swaps",cleanSwap,"swaps");
+  onSnapshot(collection(db,"meta"),function(snap){
+    var tn={};seeded=false;
+    snap.docs.forEach(function(d){
+      if(d.id==="seeded")seeded=true;
+      if(d.id==="tnotes"){var x=d.data();Object.keys(x).forEach(function(k){if(idOK(k)&&typeof x[k]==="string")tn[k]=x[k]})}
+    });
+    S.tnotes=tn;got.meta=true;onData();
+  },onErr);
+}
+async function seedIfNeeded(){
+  // First visit only: copy the starter recipes from recipes.json into the empty database.
+  if(seeded||S.recipes.length)return;
+  try{
+    var res=await fetch("recipes.json?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    var d=await res.json(),list=Array.isArray(d.recipes)?d.recipes:[];
+    for(var i=0;i<list.length;i++){
+      var r=list[i];if(!r||!idOK(r.id))continue;
+      var c=cleanRecipe(r,r.id);
+      await setDoc(doc(db,"recipes",c.id),{json:JSON.stringify(c),t:serverTimestamp()});
+    }
+    await setDoc(doc(db,"meta","seeded"),{at:serverTimestamp()});
+  }catch(e){}
+}
+async function exportBackup(){
+  toast("Preparing backup…");
+  var ids={};
+  S.recipes.forEach(function(r){r.stepList.forEach(function(s){s.m.forEach(function(m){ids[m.id]=1})})});
+  var photos={},keys=Object.keys(ids);
+  for(var i=0;i<keys.length;i++){var p=await getPhoto(keys[i]);if(p)photos[keys[i]]=p}
+  var blob=new Blob([JSON.stringify({exported:new Date().toISOString(),recipes:S.recipes,custom:S.custom,swaps:S.swaps,tnotes:S.tnotes,photos:photos},null,1)],{type:"application/json"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="kitchen-notes-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
+  toast("Backup downloaded");
+}
+function init(){
   render();
+  listen();
+  setTimeout(function(){if(!ready){loadError="Can’t reach the database yet. Check your internet connection, and that the Firestore rules were published.";ready=true;render()}},12000);
 }
 
 /* ---------- rendering ---------- */
 function render(){
   var app=$("#app");
   app.innerHTML=
-   '<header><h1>Kitchen notes from Mom</h1><p>Recipes, the techniques behind them, and what you can swap.</p><div class="who"><span class="sync" id="sync">'+esc(syncText)+'</span>'+(canEdit()?'<button class="btn ghost small" data-act="lock">Lock editing</button>':(repoInfo().owner?'<button class="btn ghost small" data-act="unlockopen">Edit</button>':''))+'</div></header>'+
+   '<header><h1>Kitchen notes from Mom</h1><p>Recipes, the techniques behind them, and what you can swap.</p><div class="who"><span class="sync" id="sync">'+esc(syncText)+'</span><button class="btn ghost small" data-act="export">Export backup</button></div></header>'+
    '<nav class="tabs" role="tablist">'+
    [["recipes","Recipes"],["techs","Techniques"],["swaps","Swaps"]].map(function(t){
      return '<button role="tab" data-act="tab" data-id="'+t[0]+'" aria-selected="'+(ui.tab===t[0])+'">'+t[1]+'</button>'}).join("")+
@@ -306,15 +313,15 @@ function render(){
 }
 function renderMain(){
   var m=$("#main");
-  if(!ready){m.innerHTML='<div class="empty">Loading your notes…</div>';return}
+  if(!ready){m.innerHTML='<div class="empty">Connecting…</div>';return}
   if(ui.tab==="recipes"){
-    m.innerHTML='<div class="bar"><input id="q" type="search" placeholder="Search recipes or ingredients" value="'+esc(ui.q)+'" aria-label="Search recipes">'+(canEdit()?'<button class="btn" data-act="new">Add</button>':'')+'</div>'+
+    m.innerHTML='<div class="bar"><input id="q" type="search" placeholder="Search recipes or ingredients" value="'+esc(ui.q)+'" aria-label="Search recipes"><button class="btn" data-act="new">Add</button></div>'+
       '<div class="filters">'+[["all","All"],["want","Want to learn"],["learning","Practicing"],["got","Got it"]].map(function(f){
         return '<button class="fchip" data-act="filter" data-id="'+f[0]+'" aria-pressed="'+(ui.filter===f[0])+'">'+f[1]+'</button>'}).join("")+'</div><div id="results"></div>';
     renderResults();
   }else if(ui.tab==="techs"){renderTechs()}
   else{
-    m.innerHTML=(canEdit()?'<div class="addbox"><strong>Add a general swap</strong><input id="sw-a" placeholder="Ingredient, like Shaoxing wine" aria-label="Ingredient"><input id="sw-b" placeholder="What can replace it, like dry sherry" aria-label="Swaps"><button class="btn" data-act="addswap">Save swap</button></div>':'')+
+    m.innerHTML='<div class="addbox"><strong>Add a general swap</strong><input id="sw-a" placeholder="Ingredient, like Shaoxing wine" aria-label="Ingredient"><input id="sw-b" placeholder="What can replace it, like dry sherry" aria-label="Swaps"><button class="btn" data-act="addswap">Save swap</button></div>'+
       '<input id="sq" type="search" placeholder="Search swaps" value="'+esc(ui.sq)+'" aria-label="Search swaps" style="margin-bottom:12px"><div id="results"></div>';
     renderSwaps();
   }
@@ -332,7 +339,7 @@ function renderResults(){
     return hay.indexOf(q)>-1;
   });
   if(!S.recipes.length){
-    el.innerHTML=canEdit()?'<div class="empty"><p>'+esc(loadError||"No recipes yet. Add the first dish you learn.")+'</p><button class="btn" data-act="new">Add a recipe</button></div>':'<div class="empty"><p>'+esc(loadError||"No recipes yet.")+'</p></div>';return;
+    el.innerHTML='<div class="empty"><p>'+esc(loadError||"No recipes yet. Add the first dish you learn.")+'</p><button class="btn" data-act="new">Add a recipe</button></div>';return;
   }
   if(!list.length){el.innerHTML='<div class="empty">Nothing matches.</div>';return}
   el.innerHTML=list.map(function(r){
@@ -348,11 +355,11 @@ function renderTechs(){
   html+=allTechs().map(function(t){
     var used=S.recipes.filter(function(r){return (r.techs||[]).indexOf(t.id)>-1});
     return '<section class="tech'+(ui.flash===t.id?" flash":"")+'" id="t-'+t.id+'"><div class="tech-head"><div class="zh">'+esc(t.zh||"•")+'</div><div><h3>'+esc(t.en)+'</h3><p class="desc">'+esc(t.desc||"")+'</p></div></div>'+
-      '<label for="n-'+t.id+'">How Mom does it</label><textarea id="n-'+t.id+'" data-tn="'+t.id+'" rows="3"'+(canEdit()?'':' readonly')+' placeholder="'+(canEdit()?'Heat level, timing, little tricks':'No note yet')+'">'+esc(S.tnotes[t.id]||"")+'</textarea>'+
+      '<label for="n-'+t.id+'">How Mom does it</label><textarea id="n-'+t.id+'" data-tn="'+t.id+'" rows="3" placeholder="Heat level, timing, little tricks">'+esc(S.tnotes[t.id]||"")+'</textarea>'+
       '<div class="used">'+(used.length?"Used in: "+used.map(function(r){return '<button class="linkbtn" data-act="open" data-id="'+r.id+'">'+esc(r.name)+'</button>'}).join(", "):"Not used in any recipe yet.")+
-      (t.custom&&canEdit()?' <button class="linkbtn" data-act="deltech" data-id="'+t.id+'" style="color:var(--chili)">Remove</button>':"")+'</div></section>';
+      (t.custom?' <button class="linkbtn" data-act="deltech" data-id="'+t.id+'" style="color:var(--chili)">Remove</button>':"")+'</div></section>';
   }).join("");
-  if(canEdit())html+='<div class="addbox"><strong>Add your own technique</strong><input id="ct-n" placeholder="Name, like Dry-fry" aria-label="Technique name"><input id="ct-z" placeholder="Chinese name (optional)" aria-label="Chinese name"><input id="ct-d" placeholder="One-line description (optional)" aria-label="Description"><button class="btn" data-act="addtech">Add technique</button></div>';
+  html+='<div class="addbox"><strong>Add your own technique</strong><input id="ct-n" placeholder="Name, like Dry-fry" aria-label="Technique name"><input id="ct-z" placeholder="Chinese name (optional)" aria-label="Chinese name"><input id="ct-d" placeholder="One-line description (optional)" aria-label="Description"><button class="btn" data-act="addtech">Add technique</button></div>';
   m.innerHTML=html;
   if(ui.flash){var f=$("#t-"+ui.flash);if(f)f.scrollIntoView({block:"center"});ui.flash=null}
 }
@@ -375,20 +382,20 @@ function renderSwaps(){
   if(!keys.length){el.innerHTML='<div class="empty">'+(Object.keys(groups).length?"Nothing matches.":"No swaps yet. Add swap ideas on any ingredient in a recipe, or save a general one above.")+'</div>';return}
   el.innerHTML=keys.map(function(k){var g=groups[k];
     return '<div class="swapgroup"><h3>'+esc(g.name)+'</h3><ul>'+g.items.map(function(i){
-      return '<li>'+esc(i.s)+(i.from?' <span class="src">in <button class="linkbtn" data-act="open" data-id="'+i.id+'">'+esc(i.from)+'</button></span>':' <span class="src">general</span>'+(canEdit()?' <button class="linkbtn" data-act="delswap" data-id="'+i.gid+'" style="color:var(--chili)">Remove</button>':''))+'</li>'}).join("")+'</ul></div>';
+      return '<li>'+esc(i.s)+(i.from?' <span class="src">in <button class="linkbtn" data-act="open" data-id="'+i.id+'">'+esc(i.from)+'</button></span>':' <span class="src">general</span> <button class="linkbtn" data-act="delswap" data-id="'+i.gid+'" style="color:var(--chili)">Remove</button>')+'</li>'}).join("")+'</ul></div>';
   }).join("");
 }
 
 /* ---------- overlay: detail + editor ---------- */
 function renderOverlay(keep){
   var o=$("#overlay"),h="",st=$("#overlay").scrollTop;
-  if(ui.unlock)h=unlockHtml();
-  else if(ui.edit)h=editorHtml();
+  if(ui.edit)h=editorHtml();
   else if(ui.view&&recipe(ui.view))h=detailHtml(recipe(ui.view));
   o.innerHTML=h;
   o.classList.toggle("on",!!h);
   document.body.classList.toggle("lock",!!h);
   if(h)o.scrollTop=keep?st:0;
+  hydratePhotos();
 }
 function detailHtml(r){
   var steps=(r.stepList||[]).filter(function(s){return s.t.trim()||(s.m&&s.m.length)});
@@ -400,7 +407,7 @@ function detailHtml(r){
    '<div class="sect">Steps</div>'+(steps.length?'<ol class="steps">'+steps.map(function(s){return '<li>'+esc(s.t)+mediaHtml(s.m)+'</li>'}).join("")+'</ol>':'<div class="meta">No steps yet.</div>')+
    (r.tips&&r.tips.trim()?'<div class="sect">Mom’s tips</div><div class="note">'+esc(r.tips)+'</div>':"")+
    (r.next&&r.next.trim()?'<div class="sect">Next time</div><div class="note">'+esc(r.next)+'</div>':"")+
-   '</div>'+(canEdit()?'<div class="actions"><div class="in"><button class="btn ghost" data-act="edit" data-id="'+r.id+'">Edit</button><button class="btn" data-act="cooked" data-id="'+r.id+'">I cooked it</button></div></div>':'');
+   '</div><div class="actions"><div class="in"><button class="btn ghost" data-act="edit" data-id="'+r.id+'">Edit</button><button class="btn" data-act="cooked" data-id="'+r.id+'">I cooked it</button></div></div>';
 }
 function editorHtml(){
   var d=ui.edit;
@@ -437,9 +444,8 @@ function migrate(r){
 function mediaHtml(m,ix,edit){
   if(!m||!m.length)return "";
   return '<div class="media">'+m.map(function(x,j){
-    var src="images/"+esc(x.id)+".jpg";
-    var el=x.k==="v"?'<video src="'+src+'" controls playsinline preload="metadata"></video>':'<img src="'+src+'" alt="Step photo" loading="lazy">';
-    return '<div class="mi">'+el+(edit?'<button class="mx" data-act="delmedia" data-i="'+ix+'" data-j="'+j+'" aria-label="Remove">×</button>':"")+'</div>';
+    var cached=photoCache[x.id]||"";
+    return '<div class="mi"><img data-pid="'+esc(x.id)+'" alt="Step photo"'+(cached?' src="'+esc(cached)+'"':'')+'>'+(edit?'<button class="mx" data-act="delmedia" data-i="'+ix+'" data-j="'+j+'" aria-label="Remove">×</button>':"")+'</div>';
   }).join("")+'</div>';
 }
 function stepsEditor(d){
@@ -447,41 +453,34 @@ function stepsEditor(d){
     return '<div class="stp"><div class="stp-h"><strong>Step '+(ix+1)+'</strong><button class="x" data-act="delstep" data-i="'+ix+'" aria-label="Remove step '+(ix+1)+'">×</button></div><textarea class="st-t" rows="3" aria-label="Step '+(ix+1)+'">'+esc(s.t)+'</textarea>'+mediaHtml(s.m,ix,true)+'<label class="btn ghost small up">Add photo<input type="file" accept="image/*" hidden data-up="'+ix+'"></label>'+'</div>';
   }).join("")+'<button class="btn ghost small" data-act="addstep">Add step</button></div>';
 }
-function shrink(file){
-  return createImageBitmap(file).then(function(img){
-    var s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
-    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    return new Promise(function(res){c.toBlob(function(b){res(b||file)},"image/jpeg",0.85)});
-  }).catch(function(){return file});
+async function shrink(file){
+  var img=await createImageBitmap(file);
+  var s=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  var q=0.75,u=c.toDataURL("image/jpeg",q);
+  while(u.length>700000&&q>0.3){q-=0.1;u=c.toDataURL("image/jpeg",q)}
+  if(u.length>900000)throw new Error("that photo is too large");
+  return u;
 }
 async function handleUpload(ix,file){
-  if(!canEdit()){toast("Unlock editing first");return}
   if(file.type.indexOf("image/")!==0){toast("Photos only for now");return}
   syncDraft();toast("Uploading…");
   try{
-    var blob=await shrink(file);
-    if(blob.type!=="image/jpeg"){toast("Couldn’t read that photo. Try a JPEG or PNG");return}
+    var url=await shrink(file);
     var id=uid()+uid();
-    var b64=await fileToB64(blob);
-    await gh("PUT","/contents/images/"+id+".jpg",{message:"Add photo",content:b64});
+    await setDoc(doc(db,"photos",id),{d:url,t:serverTimestamp()});
+    photoCache[id]=url;
     ui.edit.stepList[ix].m.push({id:id,k:"i"});
     renderOverlay(true);toast("Photo added to step "+(ix+1));
-  }catch(err){toast("Upload failed: "+err.message)}
-}
-function unlockHtml(){
-  return '<div class="sheet"><div class="topbar"><button class="btn ghost small" data-act="unlockcancel">Cancel</button></div><h2>Unlock editing</h2>'+
-  '<p class="meta">Only people the owner has added to this GitHub repository can save changes. Paste your personal access token below. It stays in this browser only.</p>'+
-  '<div class="field"><label for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>'+
-  '<div class="field"><button class="btn" data-act="unlockgo">Unlock</button></div><div class="hint" id="unlockmsg" role="status"></div></div>';
+  }catch(err){toast("Upload failed: "+(err&&err.message||err))}
 }
 function toast(t){var el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("on")},1800)}
 
 /* ---------- actions ---------- */
-var EDIT_ACTS=["new","edit","adding","deling","tt","saveedit","delrecipe","cooked","addtech","deltech","addswap","delswap","addstep","delstep","delmedia","example"];
 document.addEventListener("click",function(e){
   var el=e.target.closest("[data-act]");if(!el)return;
   var a=el.getAttribute("data-act"),id=el.getAttribute("data-id");
-  if(EDIT_ACTS.indexOf(a)>-1&&!canEdit()){toast("Unlock editing first");return}
   if(a==="tab"){ui.tab=id;render()}
   else if(a==="filter"){ui.filter=id;renderMain()}
   else if(a==="new"){ui.edit=blank();renderOverlay()}
@@ -499,55 +498,36 @@ document.addEventListener("click",function(e){
     d.stepList=d.stepList.filter(function(s){return s.t.trim()||s.m.length});
     var isNew=d.isNew;delete d.isNew;
     if(isNew)S.recipes.unshift(d);else S.recipes=S.recipes.map(function(r){return r.id===d.id?d:r});
-    ui.edit=null;ui.view=d.id;save();render();toast("Recipe saved");
+    ui.edit=null;ui.view=d.id;putRecipe(d);render();toast("Recipe saved");
   }
   else if(a==="delrecipe"){
     if(!confirm("Delete this recipe? This can’t be undone."))return;
-    S.recipes=S.recipes.filter(function(r){return r.id!==ui.edit.id});
-    ui.edit=null;ui.view=null;save();render();toast("Recipe deleted");
+    var rid=ui.edit.id;S.recipes=S.recipes.filter(function(r){return r.id!==rid});
+    ui.edit=null;ui.view=null;delRecipe(rid);render();toast("Recipe deleted");
   }
-  else if(a==="cooked"){var r2=recipe(id);r2.cooked=(r2.cooked||0)+1;r2.last=new Date().toLocaleDateString();save();renderOverlay();renderMain();toast("Logged. Cooked "+r2.cooked+(r2.cooked===1?" time":" times"))}
+  else if(a==="cooked"){var r2=recipe(id);r2.cooked=(r2.cooked||0)+1;r2.last=new Date().toLocaleDateString();putRecipe(r2);renderOverlay();renderMain();toast("Logged. Cooked "+r2.cooked+(r2.cooked===1?" time":" times"))}
+  else if(a==="export"){exportBackup()}
   else if(a==="gotech"){ui.view=null;ui.tab="techs";ui.flash=id;render()}
   else if(a==="addtech"){
     var n=$("#ct-n").value.trim();if(!n){toast("Name the technique first");return}
-    S.custom.push({id:"c"+uid(),en:n,zh:$("#ct-z").value.trim(),desc:$("#ct-d").value.trim(),custom:true});
-    save();renderTechs();toast("Technique added");
+    var ct={id:"c"+uid(),en:n,zh:$("#ct-z").value.trim(),desc:$("#ct-d").value.trim(),custom:true};S.custom.push(ct);
+    putCustom(ct);renderTechs();toast("Technique added");
   }
   else if(a==="deltech"){
     if(!confirm("Remove this technique? It will also come off any recipes using it."))return;
     S.custom=S.custom.filter(function(t){return t.id!==id});delete S.tnotes[id];
-    S.recipes.forEach(function(r){r.techs=(r.techs||[]).filter(function(x){return x!==id})});
-    save();renderTechs();
+    S.recipes.forEach(function(r){if((r.techs||[]).indexOf(id)>-1){r.techs=r.techs.filter(function(x){return x!==id});putRecipe(r)}});
+    delCustom(id);delTnote(id);renderTechs();
   }
   else if(a==="addswap"){
     var x=$("#sw-a").value.trim(),y=$("#sw-b").value.trim();
     if(!x||!y){toast("Fill in both fields");return}
-    S.swaps.push({id:uid(),a:x,b:y});save();$("#sw-a").value="";$("#sw-b").value="";renderSwaps();toast("Swap saved");
+    var sw={id:uid(),a:x,b:y};S.swaps.push(sw);putSwap(sw);$("#sw-a").value="";$("#sw-b").value="";renderSwaps();toast("Swap saved");
   }
-  else if(a==="delswap"){S.swaps=S.swaps.filter(function(w){return w.id!==id});save();renderSwaps()}
+  else if(a==="delswap"){S.swaps=S.swaps.filter(function(w){return w.id!==id});delSwap(id);renderSwaps()}
   else if(a==="addstep"){syncDraft();ui.edit.stepList.push({t:"",m:[]});renderOverlay(true);var ts=document.querySelectorAll("#editor .st-t");if(ts.length)ts[ts.length-1].focus()}
   else if(a==="delstep"){syncDraft();ui.edit.stepList.splice(+el.getAttribute("data-i"),1);if(!ui.edit.stepList.length)ui.edit.stepList.push({t:"",m:[]});renderOverlay(true)}
   else if(a==="delmedia"){syncDraft();ui.edit.stepList[+el.getAttribute("data-i")].m.splice(+el.getAttribute("data-j"),1);renderOverlay(true)}
-  else if(a==="unlockopen"){ui.unlock=true;renderOverlay()}
-  else if(a==="unlockcancel"){ui.unlock=false;renderOverlay()}
-  else if(a==="lock"){token="";editOK=false;try{localStorage.removeItem(TOKEN_KEY)}catch(x){}ui.edit=null;syncText="View only";render();toast("Editing locked")}
-  else if(a==="unlockgo"){
-    var tk=($("#tok").value||"").trim(),msg=$("#unlockmsg");
-    if(!tk){msg.textContent="Paste your token first.";return}
-    msg.textContent="Checking…";
-    verifyToken(tk).then(function(){
-      token=tk;editOK=true;try{localStorage.setItem(TOKEN_KEY,tk)}catch(x){}
-      return refresh();
-    }).then(function(){ui.unlock=false;syncText="Editing is on";render();toast("Editing unlocked")})
-    .catch(function(err){token="";editOK=false;msg.textContent=err.message});
-  }
-  else if(a==="example"){
-    S.recipes.unshift({id:uid(),name:"Tomato and egg stir-fry",source:"Example",servings:"2",status:"learning",techs:["chao","baoxiang"],
-      ings:[{n:"Eggs",a:"3",s:"Soft tofu, or add chives"},{n:"Tomatoes",a:"2 medium",s:"Green peppers for a different dish, or tomato and cucumber"},{n:"Scallion",a:"1 stalk",s:"Garlic, or shallot"},{n:"Salt",a:"to taste",s:""},{n:"Sugar",a:"a pinch",s:"Ketchup, if the tomatoes are sour"},{n:"Oil",a:"2 tbsp",s:""}],
-      steps:"Beat the eggs with a pinch of salt.\nScramble in hot oil until just set, then set aside.\nFry the scallion, then add the tomato wedges and cook until they break down.\nReturn the eggs, season, and toss briefly.",
-      tips:"Replace this with what your mom tells you. Add your own notes, then delete this example when you’re ready.",next:"",cooked:0,last:""});
-    S.recipes.forEach(migrate);save();renderMain();toast("Example added");
-  }
 });
 document.addEventListener("input",function(e){
   var id=e.target.id;
@@ -556,7 +536,7 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   var tn=e.target.getAttribute&&e.target.getAttribute("data-tn");
-  if(tn){if(!canEdit()){e.target.value=S.tnotes[tn]||"";return}S.tnotes[tn]=e.target.value;save()}
+  if(tn){S.tnotes[tn]=e.target.value;setTnote(tn,e.target.value)}
   var up=e.target.getAttribute&&e.target.getAttribute("data-up");
   if(up!==null&&up!==undefined&&e.target.files&&e.target.files[0]){var f=e.target.files[0];e.target.value="";handleUpload(+up,f)}
 });

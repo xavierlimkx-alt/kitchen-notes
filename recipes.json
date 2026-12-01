@@ -1,0 +1,202 @@
+{
+ "recipes": [
+  {
+   "id": "wc7k2xq",
+   "name": "Watercress soup 西洋菜汤",
+   "source": "Mom's method, adapted from The Burning Kitchen",
+   "servings": "",
+   "status": "learning",
+   "techs": [
+    "chaoshui",
+    "dun"
+   ],
+   "ings": [
+    {
+     "n": "Watercress 西洋菜",
+     "a": "2 bundles",
+     "s": ""
+    },
+    {
+     "n": "Pork bones",
+     "a": "600 g, chopped bite-size",
+     "s": ""
+    },
+    {
+     "n": "Chicken bones",
+     "a": "2 carcasses",
+     "s": ""
+    },
+    {
+     "n": "Chicken feet",
+     "a": "2 to 4, optional",
+     "s": ""
+    },
+    {
+     "n": "Honey dates 蜜枣",
+     "a": "2 to 3",
+     "s": ""
+    },
+    {
+     "n": "Red dates 红枣",
+     "a": "6 to 8",
+     "s": ""
+    },
+    {
+     "n": "Goji berries 枸杞",
+     "a": "1 tbsp",
+     "s": ""
+    },
+    {
+     "n": "Water",
+     "a": "2.5 L (source's stovetop amount)",
+     "s": ""
+    },
+    {
+     "n": "Water for blanching the bones",
+     "a": "200 ml",
+     "s": ""
+    }
+   ],
+   "stepList": [
+    {
+     "t": "Wash the pork bones, chicken bones and chicken feet. Blanch (焯水), drain and rinse well. Source timing: pork bones 10 min, then chicken bones and feet 3 min more.",
+     "m": []
+    },
+    {
+     "t": "Separate the watercress leaves from the stalks. Discard black-spotted leaves and pick off any tiny roots. Wash in water with a little salt, then rinse. Don't soak in the salt water.",
+     "m": []
+    },
+    {
+     "t": "Boil the watercress first: stalks first, then add the leaves during this first cook.",
+     "m": []
+    },
+    {
+     "t": "Move everything to the pressure cooker. All ingredients go in at the same time. Cook 30 min.",
+     "m": []
+    },
+    {
+     "t": "Serve. The stalks are eaten too.",
+     "m": []
+    }
+   ],
+   "tips": "Mom keeps the stalks in and eats them. The source discards them.\n\nSource method for comparison: stalks boiled 1 h with the bones, stalks removed, then leaves and other ingredients 1 more hour, red dates and goji for the last 15 min.",
+   "next": "Add a photo of how Mom cuts the stems.\n\nStill open: seasoning (source lists no salt), whether the first-cook water goes in the pressure cooker, when red dates, honey dates and goji go in, amounts for the pressure cooker pot, and the 杏 (source has 0.5 tbsp each of nan xing and bei xing, left out for now).",
+   "cooked": 0,
+   "last": "",
+   "link": "https://theburningkitchen.com/watercress-pork-rib-soup-recipe/"
+  },
+  {
+   "id": "69s19mb",
+   "name": "Hakka Abacus Seeds 客家算盘子",
+   "source": "Mom",
+   "link": "https://web.facebook.com/share/v/19sMFLq24P/",
+   "servings": "",
+   "status": "want",
+   "techs": [],
+   "ings": [
+    {
+     "n": "Taro",
+     "a": "800g",
+     "s": ""
+    },
+    {
+     "n": "Tapioca flour",
+     "a": "500g",
+     "s": ""
+    },
+    {
+     "n": "Minced garlic",
+     "a": "",
+     "s": ""
+    },
+    {
+     "n": "Dried shrimps",
+     "a": "",
+     "s": ""
+    },
+    {
+     "n": "Preserved radish 甜菜脯",
+     "a": "",
+     "s": ""
+    },
+    {
+     "n": "Shiitake 香菇",
+     "a": "",
+     "s": ""
+    },
+    {
+     "n": "Minced pork",
+     "a": "",
+     "s": ""
+    },
+    {
+     "n": "Dark soy sauce 黑酱油",
+     "a": "",
+     "s": ""
+    },
+    {
+     "n": "Spring onion 青葱",
+     "a": "",
+     "s": ""
+    }
+   ],
+   "stepList": [
+    {
+     "t": "Peel the taro",
+     "m": []
+    },
+    {
+     "t": "Rinse under running water to remove the surface slime",
+     "m": []
+    },
+    {
+     "t": "Cut into small chunks",
+     "m": []
+    },
+    {
+     "t": "Add just enough water covering the taro in a pot, plus a little salt",
+     "m": []
+    },
+    {
+     "t": "After it boils, lower the heat. Cover and simmer 15 min (焖) until soft. Test with chopsticks.",
+     "m": []
+    },
+    {
+     "t": "Take out about half the water.",
+     "m": []
+    },
+    {
+     "t": "Mash the taro",
+     "m": []
+    },
+    {
+     "t": "Add tapioca starch and (if needed) hot water.",
+     "m": []
+    },
+    {
+     "t": "Mix into a mass, then knead by hand into dough.\n\nDough check:\n• 不粘手不粘盆\n• 光滑,\n• 微弹\n• 搓条搓粒 边缘不裂",
+     "m": []
+    },
+    {
+     "t": "Roll into small balls and press the center with a thumb",
+     "m": []
+    },
+    {
+     "t": "Boil water with a little oil, add the beads, and wait until they float.",
+     "m": []
+    },
+    {
+     "t": "Rinse under cold water",
+     "m": []
+    }
+   ],
+   "tips": "",
+   "next": "",
+   "cooked": 0,
+   "last": ""
+  }
+ ],
+ "tnotes": {},
+ "custom": [],
+ "swaps": []
+}

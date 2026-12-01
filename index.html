@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kitchen notes from Mom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF0EA;--surface:#F9FBF7;--ink:#1B2927;--muted:#5C6B67;--line:#CBD3CC;
+  --jade:#2C6B5E;--on-jade:#FFFFFF;--soy:#6E3B22;--chili:#B3342B;--chip:#DDE6DF;--shade:rgba(20,30,28,.45);
+  --serif:"Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;
+  --sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19;--surface:#1C2625;--ink:#E7EEEA;--muted:#9AABA5;--line:#33433F;
+    --jade:#7CC8B6;--on-jade:#0E1816;--soy:#DDA982;--chili:#F28F85;--chip:#27342F;--shade:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19;--surface:#1C2625;--ink:#E7EEEA;--muted:#9AABA5;--line:#33433F;
+  --jade:#7CC8B6;--on-jade:#0E1816;--soy:#DDA982;--chili:#F28F85;--chip:#27342F;--shade:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+body.lock{overflow:hidden}
+#app{max-width:720px;margin:0 auto;padding:18px 16px 80px}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+textarea{resize:vertical;line-height:1.5}
+:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+header h1{font:700 26px/1.2 var(--serif);margin:4px 0 2px}
+header p{margin:0;color:var(--muted);font-size:15px}
+.sync{font-size:13px;color:var(--muted);margin-top:6px;min-height:18px}
+.tabs{display:flex;gap:4px;margin:16px 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;padding:10px 4px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--jade);border-bottom-color:var(--jade)}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.btn{background:var(--jade);color:var(--on-jade);border:0;border-radius:10px;padding:10px 16px;font-weight:600;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--jade);border:1px solid var(--jade)}
+.btn.danger{background:transparent;color:var(--chili);border:1px solid var(--chili)}
+.btn.small{padding:6px 12px;font-size:14px}
+.filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.fchip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.fchip[aria-pressed="true"]{background:var(--jade);color:var(--on-jade);border-color:var(--jade)}
+.card{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card h3{margin:0;font:700 18px/1.3 var(--serif)}
+.meta{color:var(--muted);font-size:14px;margin-top:2px}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
+.st-want{color:var(--muted)}.st-learning{color:var(--soy)}.st-got{color:var(--jade)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tchip{background:var(--chip);border-radius:8px;padding:3px 9px;font-size:14px;border:0}
+.tchip b{font-family:var(--serif);margin-right:4px}
+.empty{text-align:center;color:var(--muted);padding:34px 10px}
+.empty p{margin:0 0 14px}
+.tech{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.tech.flash{border-color:var(--jade);box-shadow:0 0 0 2px var(--jade)}
+.tech-head{display:flex;align-items:center;gap:14px}
+.zh{font:700 44px/1 var(--serif);color:var(--jade);min-width:56px;text-align:center}
+.tech h3{margin:0;font-size:18px}
+.tech .desc{margin:0;color:var(--muted);font-size:15px}
+.tech label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.used{margin-top:10px;font-size:14px;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:0;color:var(--jade);font-weight:600;text-decoration:underline;font-size:inherit}
+.sect{font:700 15px var(--sans);color:var(--soy);margin:20px 0 6px}
+.addbox{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:14px;margin-bottom:16px;display:grid;gap:8px}
+.swapgroup{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.swapgroup h3{margin:0 0 4px;font-size:17px}
+.swapgroup li{margin:3px 0}
+.swapgroup ul{margin:0;padding-left:18px}
+.src{color:var(--muted);font-size:14px}
+/* overlay */
+#overlay{position:fixed;inset:0;z-index:20;display:none;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#overlay.on{display:block}
+.sheet{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 110px)}
+.sheet h2{font:700 24px/1.25 var(--serif);margin:10px 0 4px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.actions{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:8px;justify-content:center}
+.actions .in{display:flex;gap:8px;width:100%;max-width:720px}
+.actions .btn{flex:1}
+.ingl{list-style:none;padding:0;margin:0}
+.ingl li{padding:9px 0;border-bottom:1px solid var(--line)}
+.ingl .amt{color:var(--muted)}
+.ingl .sw{margin-top:2px;font-size:14px;color:var(--soy)}
+ol.steps{padding-left:22px;margin:0}
+ol.steps li{margin:8px 0}
+.note{background:var(--chip);border-radius:12px;padding:10px 12px;margin-top:6px;white-space:pre-wrap}
+.field{margin-top:14px}
+.field>label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ing{display:grid;grid-template-columns:1fr 90px 40px;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ing .in-s{grid-column:1/-1}
+.ing .x{background:none;border:1px solid var(--line);border-radius:10px;color:var(--chili);font-size:20px;line-height:1}
+.hint{color:var(--muted);font-size:13px;margin:2px 0 6px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{border:1px solid var(--line);background:transparent;border-radius:10px;padding:5px 10px;font-size:14px}
+.pick button[aria-pressed="true"]{background:var(--jade);color:var(--on-jade);border-color:var(--jade)}
+.pick b{font-family:var(--serif);margin-right:4px}
+.stp{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px;background:var(--surface)}
+.stp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.stp .x{background:none;border:1px solid var(--line);border-radius:10px;color:var(--chili);font-size:20px;line-height:1;width:36px;height:32px}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0}
+ol.steps .media{grid-template-columns:1fr}
+.mi{position:relative}
+.mi img,.mi video{width:100%;max-height:340px;object-fit:cover;border-radius:10px;display:block;background:var(--chip)}
+.mx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:var(--shade);color:#fff;font-size:18px;line-height:1}
+.up{display:inline-block;cursor:pointer}
+.src-a{color:var(--jade);font-weight:600}
+.who{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.who .sync{margin-top:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+var TECHS=[
+ {id:"chao",zh:"炒",en:"Stir-fry",desc:"Fast cooking over high heat, keeping everything moving in the wok."},
+ {id:"baoxiang",zh:"爆香",en:"Bloom aromatics",desc:"Fry ginger, garlic or scallion in hot oil until fragrant, usually first."},
+ {id:"yan",zh:"腌",en:"Marinate",desc:"Soak or coat protein in soy, wine and seasonings before cooking."},
+ {id:"shangjiang",zh:"上浆",en:"Velvet",desc:"Coat meat in cornstarch (and sometimes egg white or oil) for a tender, silky bite."},
+ {id:"chaoshui",zh:"焯水",en:"Blanch",desc:"Quick boil to par-cook, remove bitterness or blood, or set color."},
+ {id:"guoyou",zh:"过油",en:"Oil-blanch",desc:"Briefly cook food in lots of warm oil before the final stir-fry."},
+ {id:"gouqian",zh:"勾芡",en:"Thicken with starch",desc:"Stir a cornstarch slurry in at the end for a glossy sauce that clings."},
+ {id:"zheng",zh:"蒸",en:"Steam",desc:"Gentle moist heat; good for fish, eggs, dumplings and buns."},
+ {id:"jian",zh:"煎",en:"Pan-fry",desc:"Shallow-fry in a flat pan for a browned, crisp surface."},
+ {id:"hongshao",zh:"红烧",en:"Red-braise",desc:"Brown the meat, then simmer in soy sauce, sugar and aromatics until glossy."},
+ {id:"men",zh:"焖",en:"Cover and simmer",desc:"Cook with a lid on in a little liquid until tender."},
+ {id:"dun",zh:"炖",en:"Slow simmer",desc:"Long, gentle simmer for soups and stews."},
+ {id:"liangban",zh:"凉拌",en:"Cold dress",desc:"Toss cooked or raw ingredients with a sauce and serve cool."},
+ {id:"linyou",zh:"淋油",en:"Sizzling oil pour",desc:"Pour smoking-hot oil over aromatics or fish to release flavor."}
+];
+var STATUS={want:"Want to learn",learning:"Practicing",got:"Got it"};
+var S={recipes:[],tnotes:{},custom:[],swaps:[]};
+var ui={tab:"recipes",q:"",filter:"all",sq:"",view:null,edit:null,flash:null,unlock:false};
+var ready=false,saveTimer=null,toastTimer=null,syncText="",loadError="";
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function srcLink(s){s=(s||"").trim();if(!s)return "";if(/^https?:\/\//i.test(s))return '<div class="meta">Source: <a href="'+esc(s)+'" target="_blank" rel="noopener noreferrer" style="color:var(--jade);font-weight:600;word-break:break-all">'+esc(s)+'</a></div>';return '<div class="meta">Source: '+esc(s)+'</div>'}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function allTechs(){return TECHS.concat(S.custom)}
+function tech(id){return allTechs().filter(function(t){return t.id===id})[0]}
+function recipe(id){return S.recipes.filter(function(r){return r.id===id})[0]}
+function $(s,el){return (el||document).querySelector(s)}
+
+/* ---------- GitHub storage ---------- */
+// On GitHub Pages leave these blank: the owner and repository name are read from the web address.
+var CONFIG={owner:"",repo:""};
+var TOKEN_KEY="kn_token";
+var token="",editOK=false,base=null,saving=false,again=false;
+
+function repoInfo(){
+  var o=CONFIG.owner,r=CONFIG.repo;
+  if(!o||!r){
+    var h=location.hostname;
+    if(/\.github\.io$/i.test(h)){
+      o=h.split(".")[0];
+      var seg=location.pathname.split("/").filter(Boolean)[0];
+      r=(seg&&!/^index\.html?$/i.test(seg))?seg:h;
+    }
+  }
+  return {owner:o||"",repo:r||""};
+}
+function canEdit(){return !!token&&editOK}
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function b64enc(str){var b=new TextEncoder().encode(str),s="";for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
+function b64dec(b64){var s=atob(b64.replace(/\s/g,"")),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new TextDecoder().decode(b)}
+function fileToB64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1])};r.onerror=function(){rej(new Error("Couldn’t read the file"))};r.readAsDataURL(blob)})}
+function normalize(d){
+  d=d||{};
+  var n={recipes:d.recipes||[],tnotes:d.tnotes||{},custom:d.custom||[],swaps:d.swaps||[]};
+  n.recipes.forEach(migrate);
+  return n;
+}
+function setSync(t){syncText=t;var el=$("#sync");if(el)el.textContent=t}
+
+async function gh(method,path,body){
+  var ri=repoInfo();
+  var headers={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+  if(token)headers["Authorization"]="Bearer "+token;
+  if(body)headers["Content-Type"]="application/json";
+  var res=await fetch("https://api.github.com/repos/"+ri.owner+"/"+ri.repo+path,{method:method,headers:headers,body:body?JSON.stringify(body):undefined});
+  var data=null;try{data=await res.json()}catch(e){}
+  if(!res.ok){var err=new Error((data&&data.message)||("GitHub said "+res.status));err.status=res.status;throw err}
+  return data;
+}
+async function verifyToken(t){
+  var ri=repoInfo();
+  var res=await fetch("https://api.github.com/repos/"+ri.owner+"/"+ri.repo,{headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+t}});
+  if(res.status===401){var e1=new Error("GitHub didn’t accept that token. It may have expired or been copied wrong.");e1.code=401;throw e1}
+  if(res.status===404)throw new Error("That token can’t see this repository. Check it was created for the right repository.");
+  if(!res.ok)throw new Error("GitHub said "+res.status);
+  var d=await res.json();
+  if(d.permissions&&!d.permissions.push)throw new Error("That token can read but not write. You may not have been added as a collaborator yet.");
+  return true;
+}
+async function loadRemote(){
+  if(canEdit()){
+    try{
+      var f=await gh("GET","/contents/recipes.json");
+      return {data:JSON.parse(b64dec(f.content)),sha:f.sha};
+    }catch(e){if(e.status===404)return {data:{},sha:null};throw e}
+  }
+  var res=await fetch("recipes.json?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw new Error("Couldn’t load recipes.json ("+res.status+")");
+  return {data:await res.json(),sha:null};
+}
+async function refresh(){
+  var cur=await loadRemote();
+  S=normalize(cur.data);base=clone(S);
+}
+
+/* changes are sent as small operations and replayed on the newest copy, so two editors rarely clash */
+function listOps(key,a,b,ops){
+  var am={},bm={};
+  a.forEach(function(x){am[x.id]=x});b.forEach(function(x){bm[x.id]=x});
+  b.forEach(function(x){if(!am[x.id]||JSON.stringify(am[x.id])!==JSON.stringify(x))ops.push({k:key,put:x})});
+  a.forEach(function(x){if(!bm[x.id])ops.push({k:key,del:x.id})});
+}
+function diffAll(a,b){
+  var ops=[];
+  listOps("recipes",a.recipes,b.recipes,ops);listOps("custom",a.custom,b.custom,ops);listOps("swaps",a.swaps,b.swaps,ops);
+  Object.keys(b.tnotes).forEach(function(k){if(a.tnotes[k]!==b.tnotes[k])ops.push({k:"tnotes",name:k,v:b.tnotes[k]})});
+  Object.keys(a.tnotes).forEach(function(k){if(!(k in b.tnotes))ops.push({k:"tnotes",name:k})});
+  return ops;
+}
+function applyOps(d,ops){
+  ops.forEach(function(o){
+    if(o.k==="tnotes"){if("v" in o)d.tnotes[o.name]=o.v;else delete d.tnotes[o.name];return}
+    var list=d[o.k];
+    if(o.put){var i=list.findIndex(function(x){return x.id===o.put.id});if(i>-1)list[i]=clone(o.put);else list.unshift(clone(o.put))}
+    else{var j=list.findIndex(function(x){return x.id===o.del});if(j>-1)list.splice(j,1)}
+  });
+  return d;
+}
+async function pushChanges(snap){
+  var ops=diffAll(base,snap);
+  if(!ops.length)return null;
+  for(var attempt=0;attempt<3;attempt++){
+    var cur=await loadRemote();
+    var merged=applyOps(normalize(cur.data),ops);
+    var body={message:"Update recipes",content:b64enc(JSON.stringify(merged,null,1)+"\n")};
+    if(cur.sha)body.sha=cur.sha;
+    try{await gh("PUT","/contents/recipes.json",body);return merged}
+    catch(e){if(e.status!==409&&e.status!==422)throw e}
+  }
+  throw new Error("Someone else saved at the same time. Try again.");
+}
+function save(){
+  if(!canEdit())return;
+  clearTimeout(saveTimer);setSync("Saving…");saveTimer=setTimeout(doSave,700);
+}
+async function doSave(){
+  if(saving){again=true;return}
+  saving=true;
+  try{
+    var snap=clone(S);
+    var merged=await pushChanges(snap);
+    if(merged){
+      var delta=diffAll(snap,merged);
+      base=clone(merged);
+      if(delta.length){applyOps(S,delta);renderMain();renderOverlay(true)}
+    }
+    setSync("Saved to GitHub");
+  }catch(e){setSync("Not saved: "+e.message);toast("Not saved: "+e.message)}
+  saving=false;
+  if(again){again=false;doSave()}
+}
+async function init(){
+  render();
+  try{token=localStorage.getItem(TOKEN_KEY)||""}catch(e){}
+  if(token&&repoInfo().owner){
+    try{await verifyToken(token);editOK=true}
+    catch(e){editOK=false;if(e.code===401){token="";try{localStorage.removeItem(TOKEN_KEY)}catch(x){}}}
+  }
+  try{await refresh()}catch(e){loadError=e.message;base=clone(S)}
+  ready=true;
+  syncText=canEdit()?"Editing is on":"View only";
+  render();
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  var app=$("#app");
+  app.innerHTML=
+   '<header><h1>Kitchen notes from Mom</h1><p>Recipes, the techniques behind them, and what you can swap.</p><div class="who"><span class="sync" id="sync">'+esc(syncText)+'</span>'+(canEdit()?'<button class="btn ghost small" data-act="lock">Lock editing</button>':(repoInfo().owner?'<button class="btn ghost small" data-act="unlockopen">Edit</button>':''))+'</div></header>'+
+   '<nav class="tabs" role="tablist">'+
+   [["recipes","Recipes"],["techs","Techniques"],["swaps","Swaps"]].map(function(t){
+     return '<button role="tab" data-act="tab" data-id="'+t[0]+'" aria-selected="'+(ui.tab===t[0])+'">'+t[1]+'</button>'}).join("")+
+   '</nav><main id="main"></main>';
+  renderMain();renderOverlay();
+}
+function renderMain(){
+  var m=$("#main");
+  if(!ready){m.innerHTML='<div class="empty">Loading your notes…</div>';return}
+  if(ui.tab==="recipes"){
+    m.innerHTML='<div class="bar"><input id="q" type="search" placeholder="Search recipes or ingredients" value="'+esc(ui.q)+'" aria-label="Search recipes">'+(canEdit()?'<button class="btn" data-act="new">Add</button>':'')+'</div>'+
+      '<div class="filters">'+[["all","All"],["want","Want to learn"],["learning","Practicing"],["got","Got it"]].map(function(f){
+        return '<button class="fchip" data-act="filter" data-id="'+f[0]+'" aria-pressed="'+(ui.filter===f[0])+'">'+f[1]+'</button>'}).join("")+'</div><div id="results"></div>';
+    renderResults();
+  }else if(ui.tab==="techs"){renderTechs()}
+  else{
+    m.innerHTML=(canEdit()?'<div class="addbox"><strong>Add a general swap</strong><input id="sw-a" placeholder="Ingredient, like Shaoxing wine" aria-label="Ingredient"><input id="sw-b" placeholder="What can replace it, like dry sherry" aria-label="Swaps"><button class="btn" data-act="addswap">Save swap</button></div>':'')+
+      '<input id="sq" type="search" placeholder="Search swaps" value="'+esc(ui.sq)+'" aria-label="Search swaps" style="margin-bottom:12px"><div id="results"></div>';
+    renderSwaps();
+  }
+}
+function techChips(ids){
+  return (ids||[]).map(function(id){var t=tech(id);return t?'<span class="tchip"><b>'+esc(t.zh)+'</b>'+esc(t.en)+'</span>':""}).join("");
+}
+function renderResults(){
+  var el=$("#results");if(!el)return;
+  var q=ui.q.trim().toLowerCase();
+  var list=S.recipes.filter(function(r){
+    if(ui.filter!=="all"&&r.status!==ui.filter)return false;
+    if(!q)return true;
+    var hay=(r.name+" "+(r.source||"")+" "+(r.ings||[]).map(function(i){return i.n+" "+i.s}).join(" ")).toLowerCase();
+    return hay.indexOf(q)>-1;
+  });
+  if(!S.recipes.length){
+    el.innerHTML=canEdit()?'<div class="empty"><p>'+esc(loadError||"No recipes yet. Add the first dish you learn.")+'</p><button class="btn" data-act="new">Add a recipe</button></div>':'<div class="empty"><p>'+esc(loadError||"No recipes yet.")+'</p></div>';return;
+  }
+  if(!list.length){el.innerHTML='<div class="empty">Nothing matches.</div>';return}
+  el.innerHTML=list.map(function(r){
+    var n=(r.ings||[]).length;
+    return '<button class="card" data-act="open" data-id="'+r.id+'"><div class="card-top"><h3>'+esc(r.name||"Untitled")+'</h3><span class="pill st-'+esc(r.status)+'">'+STATUS[r.status]+'</span></div>'+
+     '<div class="meta">'+n+(n===1?" ingredient":" ingredients")+(r.cooked?", cooked "+r.cooked+(r.cooked===1?" time":" times"):"")+(r.source?", from "+esc(r.source):"")+'</div>'+
+     '<div class="chips">'+techChips(r.techs)+'</div></button>';
+  }).join("");
+}
+function renderTechs(){
+  var m=$("#main");
+  var html='<p class="hint" style="margin:0 0 12px">Tag a recipe with techniques and they show up here. The descriptions are starting points; write how your mom does it in the box.</p>';
+  html+=allTechs().map(function(t){
+    var used=S.recipes.filter(function(r){return (r.techs||[]).indexOf(t.id)>-1});
+    return '<section class="tech'+(ui.flash===t.id?" flash":"")+'" id="t-'+t.id+'"><div class="tech-head"><div class="zh">'+esc(t.zh||"•")+'</div><div><h3>'+esc(t.en)+'</h3><p class="desc">'+esc(t.desc||"")+'</p></div></div>'+
+      '<label for="n-'+t.id+'">How Mom does it</label><textarea id="n-'+t.id+'" data-tn="'+t.id+'" rows="3"'+(canEdit()?'':' readonly')+' placeholder="'+(canEdit()?'Heat level, timing, little tricks':'No note yet')+'">'+esc(S.tnotes[t.id]||"")+'</textarea>'+
+      '<div class="used">'+(used.length?"Used in: "+used.map(function(r){return '<button class="linkbtn" data-act="open" data-id="'+r.id+'">'+esc(r.name)+'</button>'}).join(", "):"Not used in any recipe yet.")+
+      (t.custom&&canEdit()?' <button class="linkbtn" data-act="deltech" data-id="'+t.id+'" style="color:var(--chili)">Remove</button>':"")+'</div></section>';
+  }).join("");
+  if(canEdit())html+='<div class="addbox"><strong>Add your own technique</strong><input id="ct-n" placeholder="Name, like Dry-fry" aria-label="Technique name"><input id="ct-z" placeholder="Chinese name (optional)" aria-label="Chinese name"><input id="ct-d" placeholder="One-line description (optional)" aria-label="Description"><button class="btn" data-act="addtech">Add technique</button></div>';
+  m.innerHTML=html;
+  if(ui.flash){var f=$("#t-"+ui.flash);if(f)f.scrollIntoView({block:"center"});ui.flash=null}
+}
+function renderSwaps(){
+  var el=$("#results");if(!el)return;
+  var q=ui.sq.trim().toLowerCase(),groups={};
+  S.recipes.forEach(function(r){(r.ings||[]).forEach(function(i){
+    if(!i.s||!i.s.trim()||!i.n)return;
+    var k=i.n.trim().toLowerCase();
+    (groups[k]=groups[k]||{name:i.n.trim(),items:[]}).items.push({s:i.s,from:r.name,id:r.id});
+  })});
+  S.swaps.forEach(function(w){
+    var k=w.a.trim().toLowerCase();
+    (groups[k]=groups[k]||{name:w.a.trim(),items:[]}).items.push({s:w.b,from:"",gid:w.id});
+  });
+  var keys=Object.keys(groups).sort().filter(function(k){
+    if(!q)return true;
+    return k.indexOf(q)>-1||groups[k].items.some(function(i){return i.s.toLowerCase().indexOf(q)>-1});
+  });
+  if(!keys.length){el.innerHTML='<div class="empty">'+(Object.keys(groups).length?"Nothing matches.":"No swaps yet. Add swap ideas on any ingredient in a recipe, or save a general one above.")+'</div>';return}
+  el.innerHTML=keys.map(function(k){var g=groups[k];
+    return '<div class="swapgroup"><h3>'+esc(g.name)+'</h3><ul>'+g.items.map(function(i){
+      return '<li>'+esc(i.s)+(i.from?' <span class="src">in <button class="linkbtn" data-act="open" data-id="'+i.id+'">'+esc(i.from)+'</button></span>':' <span class="src">general</span>'+(canEdit()?' <button class="linkbtn" data-act="delswap" data-id="'+i.gid+'" style="color:var(--chili)">Remove</button>':''))+'</li>'}).join("")+'</ul></div>';
+  }).join("");
+}
+
+/* ---------- overlay: detail + editor ---------- */
+function renderOverlay(keep){
+  var o=$("#overlay"),h="",st=$("#overlay").scrollTop;
+  if(ui.unlock)h=unlockHtml();
+  else if(ui.edit)h=editorHtml();
+  else if(ui.view&&recipe(ui.view))h=detailHtml(recipe(ui.view));
+  o.innerHTML=h;
+  o.classList.toggle("on",!!h);
+  document.body.classList.toggle("lock",!!h);
+  if(h)o.scrollTop=keep?st:0;
+}
+function detailHtml(r){
+  var steps=(r.stepList||[]).filter(function(s){return s.t.trim()||(s.m&&s.m.length)});
+  return '<div class="sheet"><div class="topbar"><button class="btn ghost small" data-act="close">Back</button><span class="pill st-'+esc(r.status)+'">'+STATUS[r.status]+'</span></div>'+
+   '<h2>'+esc(r.name)+'</h2><div class="meta">'+(r.source?"From "+esc(r.source)+". ":"")+(r.servings?"Serves "+esc(r.servings)+". ":"")+(r.cooked?"Cooked "+r.cooked+(r.cooked===1?" time":" times")+(r.last?", last on "+esc(r.last):"")+".":"Not cooked yet.")+'</div>'+
+   srcLink(r.link)+(r.techs&&r.techs.length?'<div class="chips">'+r.techs.map(function(id){var t=tech(id);return t?'<button class="tchip" data-act="gotech" data-id="'+t.id+'"><b>'+esc(t.zh)+'</b>'+esc(t.en)+'</button>':""}).join("")+'</div>':"")+
+   '<div class="sect">Ingredients</div>'+
+   ((r.ings&&r.ings.length)?'<ul class="ingl">'+r.ings.map(function(i){return '<li><strong>'+esc(i.n)+'</strong> <span class="amt">'+esc(i.a)+'</span>'+(i.s&&i.s.trim()?'<div class="sw">Swap: '+esc(i.s)+'</div>':"")+'</li>'}).join("")+'</ul>':'<div class="meta">No ingredients yet.</div>')+
+   '<div class="sect">Steps</div>'+(steps.length?'<ol class="steps">'+steps.map(function(s){return '<li>'+esc(s.t)+mediaHtml(s.m)+'</li>'}).join("")+'</ol>':'<div class="meta">No steps yet.</div>')+
+   (r.tips&&r.tips.trim()?'<div class="sect">Mom’s tips</div><div class="note">'+esc(r.tips)+'</div>':"")+
+   (r.next&&r.next.trim()?'<div class="sect">Next time</div><div class="note">'+esc(r.next)+'</div>':"")+
+   '</div>'+(canEdit()?'<div class="actions"><div class="in"><button class="btn ghost" data-act="edit" data-id="'+r.id+'">Edit</button><button class="btn" data-act="cooked" data-id="'+r.id+'">I cooked it</button></div></div>':'');
+}
+function editorHtml(){
+  var d=ui.edit;
+  var ings=d.ings.map(function(i,ix){
+    return '<div class="ing"><input class="in-n" placeholder="Ingredient" aria-label="Ingredient" value="'+esc(i.n)+'"><input class="in-a" placeholder="Amount" aria-label="Amount" value="'+esc(i.a)+'"><button class="x" data-act="deling" data-i="'+ix+'" aria-label="Remove ingredient">×</button><input class="in-s" placeholder="Swaps, like shallots, leeks or chives" aria-label="Swaps" value="'+esc(i.s)+'"></div>'}).join("");
+  return '<div class="sheet" id="editor"><div class="topbar"><button class="btn ghost small" data-act="canceledit">Cancel</button></div><h2>'+(d.isNew?"New recipe":"Edit recipe")+'</h2>'+
+   '<div class="field"><label for="f-name">Dish name</label><input id="f-name" value="'+esc(d.name)+'" placeholder="Tomato and egg stir-fry"></div>'+
+   '<div class="row2"><div class="field"><label for="f-src">Learned from</label><div class="hint" style="margin:0 0 4px">Person, book or channel</div><input id="f-src" value="'+esc(d.source)+'" placeholder="Mom"></div><div class="field"><label for="f-serv">Serves</label><input id="f-serv" value="'+esc(d.servings)+'" placeholder="2 to 3"></div></div>'+
+   '<div class="field"><label for="f-link">Link or reference</label><div class="hint">A video or recipe URL, a cookbook and page number, or any note on where this came from.</div><input id="f-link" value="'+esc(d.link)+'" placeholder="https://… or Mom’s notebook, p. 12"></div>'+
+   '<div class="field"><label for="f-status">Where I’m at</label><select id="f-status">'+Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(d.status===k?" selected":"")+'>'+STATUS[k]+'</option>'}).join("")+'</select></div>'+
+   '<div class="field"><label>Techniques used</label><div class="hint">Tap all that apply. The same technique shows up across dishes.</div><div class="pick">'+allTechs().map(function(t){return '<button type="button" data-act="tt" data-id="'+t.id+'" aria-pressed="'+(d.techs.indexOf(t.id)>-1)+'"><b>'+esc(t.zh)+'</b>'+esc(t.en)+'</button>'}).join("")+'</div></div>'+
+   '<div class="field"><label>Ingredients</label><div class="hint">Add swap ideas under each ingredient for variety.</div>'+ings+'<button class="btn ghost small" data-act="adding">Add ingredient</button></div>'+
+   stepsEditor(d)+
+   '<div class="field"><label for="f-tips">Mom’s tips</label><textarea id="f-tips" rows="3" placeholder="Heat, timing, how it should look or smell">'+esc(d.tips)+'</textarea></div>'+
+   '<div class="field"><label for="f-next">Next time I want to try</label><textarea id="f-next" rows="2">'+esc(d.next)+'</textarea></div>'+
+   (d.isNew?"":'<div class="field"><button class="btn danger small" data-act="delrecipe">Delete this recipe</button></div>')+
+   '</div><div class="actions"><div class="in"><button class="btn" data-act="saveedit">Save recipe</button></div></div>';
+}
+function syncDraft(){
+  var d=ui.edit,e=$("#editor");if(!d||!e)return;
+  d.name=$("#f-name").value;d.source=$("#f-src").value;d.link=$("#f-link").value;d.servings=$("#f-serv").value;d.status=$("#f-status").value;
+  d.tips=$("#f-tips").value;d.next=$("#f-next").value;
+  d.stepList=[].map.call(e.querySelectorAll(".stp"),function(row,ix){return {t:$(".st-t",row).value,m:(d.stepList[ix]&&d.stepList[ix].m)||[]}});
+  d.ings=[].map.call(e.querySelectorAll(".ing"),function(row){
+    return {n:$(".in-n",row).value,a:$(".in-a",row).value,s:$(".in-s",row).value};
+  });
+}
+function blank(){return {id:uid(),name:"",source:"Mom",link:"",servings:"",status:"learning",techs:[],ings:[{n:"",a:"",s:""}],stepList:[{t:"",m:[]}],tips:"",next:"",cooked:0,last:"",isNew:true}}
+
+function migrate(r){
+  if(!r.stepList){r.stepList=(r.steps||"").split("\n").map(function(s){return s.trim()}).filter(Boolean).map(function(t){return {t:t,m:[]}})}
+  delete r.steps;if(!r.link&&r.url)r.link=r.url;delete r.url;if(r.link===undefined)r.link="";
+}
+function mediaHtml(m,ix,edit){
+  if(!m||!m.length)return "";
+  return '<div class="media">'+m.map(function(x,j){
+    var src="images/"+esc(x.id)+".jpg";
+    var el=x.k==="v"?'<video src="'+src+'" controls playsinline preload="metadata"></video>':'<img src="'+src+'" alt="Step photo" loading="lazy">';
+    return '<div class="mi">'+el+(edit?'<button class="mx" data-act="delmedia" data-i="'+ix+'" data-j="'+j+'" aria-label="Remove">×</button>':"")+'</div>';
+  }).join("")+'</div>';
+}
+function stepsEditor(d){
+  return '<div class="field"><label>Steps</label><div class="hint">'+"Add a photo to any step."+'</div>'+d.stepList.map(function(s,ix){
+    return '<div class="stp"><div class="stp-h"><strong>Step '+(ix+1)+'</strong><button class="x" data-act="delstep" data-i="'+ix+'" aria-label="Remove step '+(ix+1)+'">×</button></div><textarea class="st-t" rows="3" aria-label="Step '+(ix+1)+'">'+esc(s.t)+'</textarea>'+mediaHtml(s.m,ix,true)+'<label class="btn ghost small up">Add photo<input type="file" accept="image/*" hidden data-up="'+ix+'"></label>'+'</div>';
+  }).join("")+'<button class="btn ghost small" data-act="addstep">Add step</button></div>';
+}
+function shrink(file){
+  return createImageBitmap(file).then(function(img){
+    var s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    return new Promise(function(res){c.toBlob(function(b){res(b||file)},"image/jpeg",0.85)});
+  }).catch(function(){return file});
+}
+async function handleUpload(ix,file){
+  if(!canEdit()){toast("Unlock editing first");return}
+  if(file.type.indexOf("image/")!==0){toast("Photos only for now");return}
+  syncDraft();toast("Uploading…");
+  try{
+    var blob=await shrink(file);
+    if(blob.type!=="image/jpeg"){toast("Couldn’t read that photo. Try a JPEG or PNG");return}
+    var id=uid()+uid();
+    var b64=await fileToB64(blob);
+    await gh("PUT","/contents/images/"+id+".jpg",{message:"Add photo",content:b64});
+    ui.edit.stepList[ix].m.push({id:id,k:"i"});
+    renderOverlay(true);toast("Photo added to step "+(ix+1));
+  }catch(err){toast("Upload failed: "+err.message)}
+}
+function unlockHtml(){
+  return '<div class="sheet"><div class="topbar"><button class="btn ghost small" data-act="unlockcancel">Cancel</button></div><h2>Unlock editing</h2>'+
+  '<p class="meta">Only people the owner has added to this GitHub repository can save changes. Paste your personal access token below. It stays in this browser only.</p>'+
+  '<div class="field"><label for="tok">GitHub token</label><input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>'+
+  '<div class="field"><button class="btn" data-act="unlockgo">Unlock</button></div><div class="hint" id="unlockmsg" role="status"></div></div>';
+}
+function toast(t){var el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("on")},1800)}
+
+/* ---------- actions ---------- */
+var EDIT_ACTS=["new","edit","adding","deling","tt","saveedit","delrecipe","cooked","addtech","deltech","addswap","delswap","addstep","delstep","delmedia","example"];
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-act]");if(!el)return;
+  var a=el.getAttribute("data-act"),id=el.getAttribute("data-id");
+  if(EDIT_ACTS.indexOf(a)>-1&&!canEdit()){toast("Unlock editing first");return}
+  if(a==="tab"){ui.tab=id;render()}
+  else if(a==="filter"){ui.filter=id;renderMain()}
+  else if(a==="new"){ui.edit=blank();renderOverlay()}
+  else if(a==="open"){ui.view=id;ui.edit=null;renderOverlay()}
+  else if(a==="close"){ui.view=null;renderOverlay()}
+  else if(a==="edit"){var r=recipe(id);ui.edit=JSON.parse(JSON.stringify(r));if(!ui.edit.ings.length)ui.edit.ings.push({n:"",a:"",s:""});if(!ui.edit.stepList||!ui.edit.stepList.length)ui.edit.stepList=[{t:"",m:[]}];renderOverlay()}
+  else if(a==="canceledit"){ui.edit=null;renderOverlay()}
+  else if(a==="adding"){syncDraft();ui.edit.ings.push({n:"",a:"",s:""});renderOverlay(true);var rows=document.querySelectorAll("#editor .ing .in-n");if(rows.length)rows[rows.length-1].focus()}
+  else if(a==="deling"){syncDraft();ui.edit.ings.splice(+el.getAttribute("data-i"),1);renderOverlay(true)}
+  else if(a==="tt"){syncDraft();var t=ui.edit.techs,ix=t.indexOf(id);if(ix>-1)t.splice(ix,1);else t.push(id);el.setAttribute("aria-pressed",ix===-1)}
+  else if(a==="saveedit"){
+    syncDraft();var d=ui.edit;
+    if(!d.name.trim()){toast("Give the dish a name first");$("#f-name").focus();return}
+    d.ings=d.ings.filter(function(i){return i.n.trim()||i.a.trim()||i.s.trim()});
+    d.stepList=d.stepList.filter(function(s){return s.t.trim()||s.m.length});
+    var isNew=d.isNew;delete d.isNew;
+    if(isNew)S.recipes.unshift(d);else S.recipes=S.recipes.map(function(r){return r.id===d.id?d:r});
+    ui.edit=null;ui.view=d.id;save();render();toast("Recipe saved");
+  }
+  else if(a==="delrecipe"){
+    if(!confirm("Delete this recipe? This can’t be undone."))return;
+    S.recipes=S.recipes.filter(function(r){return r.id!==ui.edit.id});
+    ui.edit=null;ui.view=null;save();render();toast("Recipe deleted");
+  }
+  else if(a==="cooked"){var r2=recipe(id);r2.cooked=(r2.cooked||0)+1;r2.last=new Date().toLocaleDateString();save();renderOverlay();renderMain();toast("Logged. Cooked "+r2.cooked+(r2.cooked===1?" time":" times"))}
+  else if(a==="gotech"){ui.view=null;ui.tab="techs";ui.flash=id;render()}
+  else if(a==="addtech"){
+    var n=$("#ct-n").value.trim();if(!n){toast("Name the technique first");return}
+    S.custom.push({id:"c"+uid(),en:n,zh:$("#ct-z").value.trim(),desc:$("#ct-d").value.trim(),custom:true});
+    save();renderTechs();toast("Technique added");
+  }
+  else if(a==="deltech"){
+    if(!confirm("Remove this technique? It will also come off any recipes using it."))return;
+    S.custom=S.custom.filter(function(t){return t.id!==id});delete S.tnotes[id];
+    S.recipes.forEach(function(r){r.techs=(r.techs||[]).filter(function(x){return x!==id})});
+    save();renderTechs();
+  }
+  else if(a==="addswap"){
+    var x=$("#sw-a").value.trim(),y=$("#sw-b").value.trim();
+    if(!x||!y){toast("Fill in both fields");return}
+    S.swaps.push({id:uid(),a:x,b:y});save();$("#sw-a").value="";$("#sw-b").value="";renderSwaps();toast("Swap saved");
+  }
+  else if(a==="delswap"){S.swaps=S.swaps.filter(function(w){return w.id!==id});save();renderSwaps()}
+  else if(a==="addstep"){syncDraft();ui.edit.stepList.push({t:"",m:[]});renderOverlay(true);var ts=document.querySelectorAll("#editor .st-t");if(ts.length)ts[ts.length-1].focus()}
+  else if(a==="delstep"){syncDraft();ui.edit.stepList.splice(+el.getAttribute("data-i"),1);if(!ui.edit.stepList.length)ui.edit.stepList.push({t:"",m:[]});renderOverlay(true)}
+  else if(a==="delmedia"){syncDraft();ui.edit.stepList[+el.getAttribute("data-i")].m.splice(+el.getAttribute("data-j"),1);renderOverlay(true)}
+  else if(a==="unlockopen"){ui.unlock=true;renderOverlay()}
+  else if(a==="unlockcancel"){ui.unlock=false;renderOverlay()}
+  else if(a==="lock"){token="";editOK=false;try{localStorage.removeItem(TOKEN_KEY)}catch(x){}ui.edit=null;syncText="View only";render();toast("Editing locked")}
+  else if(a==="unlockgo"){
+    var tk=($("#tok").value||"").trim(),msg=$("#unlockmsg");
+    if(!tk){msg.textContent="Paste your token first.";return}
+    msg.textContent="Checking…";
+    verifyToken(tk).then(function(){
+      token=tk;editOK=true;try{localStorage.setItem(TOKEN_KEY,tk)}catch(x){}
+      return refresh();
+    }).then(function(){ui.unlock=false;syncText="Editing is on";render();toast("Editing unlocked")})
+    .catch(function(err){token="";editOK=false;msg.textContent=err.message});
+  }
+  else if(a==="example"){
+    S.recipes.unshift({id:uid(),name:"Tomato and egg stir-fry",source:"Example",servings:"2",status:"learning",techs:["chao","baoxiang"],
+      ings:[{n:"Eggs",a:"3",s:"Soft tofu, or add chives"},{n:"Tomatoes",a:"2 medium",s:"Green peppers for a different dish, or tomato and cucumber"},{n:"Scallion",a:"1 stalk",s:"Garlic, or shallot"},{n:"Salt",a:"to taste",s:""},{n:"Sugar",a:"a pinch",s:"Ketchup, if the tomatoes are sour"},{n:"Oil",a:"2 tbsp",s:""}],
+      steps:"Beat the eggs with a pinch of salt.\nScramble in hot oil until just set, then set aside.\nFry the scallion, then add the tomato wedges and cook until they break down.\nReturn the eggs, season, and toss briefly.",
+      tips:"Replace this with what your mom tells you. Add your own notes, then delete this example when you’re ready.",next:"",cooked:0,last:""});
+    S.recipes.forEach(migrate);save();renderMain();toast("Example added");
+  }
+});
+document.addEventListener("input",function(e){
+  var id=e.target.id;
+  if(id==="q"){ui.q=e.target.value;renderResults()}
+  else if(id==="sq"){ui.sq=e.target.value;renderSwaps()}
+});
+document.addEventListener("change",function(e){
+  var tn=e.target.getAttribute&&e.target.getAttribute("data-tn");
+  if(tn){if(!canEdit()){e.target.value=S.tnotes[tn]||"";return}S.tnotes[tn]=e.target.value;save()}
+  var up=e.target.getAttribute&&e.target.getAttribute("data-up");
+  if(up!==null&&up!==undefined&&e.target.files&&e.target.files[0]){var f=e.target.files[0];e.target.value="";handleUpload(+up,f)}
+});
+init();
+</script>
+</body>
+</html>
